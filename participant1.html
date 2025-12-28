@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رسم التحدي - المشارك 1</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f4f4;
+        }
+        canvas {
+            border: 2px solid #000;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body>
+    <h1>ابدأ الرسم - المشارك 1</h1>
+    <canvas id="drawingCanvas" width="600" height="400"></canvas>
+
+    <script>
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        const socket = new WebSocket('ws://localhost:8080');  // الاتصال بالخادم
+
+        let drawing = false;
+
+        // عند اتصال WebSocket
+        socket.onopen = function() {
+            console.log('WebSocket connection established!');
+        };
+
+        // عندما يتلقى المتصفح إحداثيات من الخادم
+        socket.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            if (data.m == 1) {
+                ctx.lineTo(data.x, data.y);
+                ctx.stroke();
+            }
+        };
+
+        // عندما يبدأ المستخدم الرسم
+        canvas.addEventListener('mousedown', (e) => {
+            drawing = true;
+            ctx.beginPath();
+            ctx.moveTo(e.offsetX, e.offsetY);
+        });
+
+        // عندما يتحرك الفأرة أثناء الضغط
+        canvas.addEventListener('mousemove', (e) => {
+            if (drawing) {
+                ctx.lineTo(e.offsetX, e.offsetY);
+                ctx.stroke();
+
+                // إرسال الإحداثيات إلى الخادم
+                const coordinates = {
+                    x: e.offsetX,
+                    y: e.offsetY,
+                    m: 1  // هذا يعني المشارك 1
+                };
+                socket.send(JSON.stringify(coordinates)); // إرسال الإحداثيات
+            }
+        });
+
+        // عندما يرفع المستخدم الفأرة
+        canvas.addEventListener('mouseup', () => {
+            drawing = false;
+        });
+    </script>
+</body>
+</html>
